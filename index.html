@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" id="metaTheme" content="#0a0a0c">
+<title>СтройТраты</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+<style>
+:root{
+  --bg:#f2f3f7; --bg2:#ffffff; --card:#ffffff; --card2:#f5f6fa;
+  --text:#111318; --muted:#8a8f98; --line:#e6e8ee;
+  --accent:#0a84ff; --chip:#e9ebf1; --chipOn:#0a84ff; --chipOnText:#fff;
+  --field:#f1f2f6; --sheetBg:#ffffff; --dotM:#0a84ff; --dotW:#ff9500;
+  --barM:#0a84ff; --barW:#ff9500; --grid:#e3e5ec; --navBg:#ffffff;
+}
+html[data-theme="dark"]{
+  --bg:#0a0a0c; --bg2:#111114; --card:#1a1b1f; --card2:#232428;
+  --text:#f4f5f7; --muted:#989aa2; --line:#2a2b30;
+  --accent:#0a84ff; --chip:#2a2b30; --chipOn:#0a84ff; --chipOnText:#fff;
+  --field:#232428; --sheetBg:#1c1d21; --grid:#2a2b30; --navBg:#111114;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0; padding:0; background:var(--bg);}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  color:var(--text); min-height:100dvh;
+}
+.app{max-width:640px; margin:0 auto; padding-bottom:110px;}
+header{
+  position:sticky; top:0; z-index:20;
+  padding:calc(env(safe-area-inset-top) + 12px) 16px 10px;
+  background:var(--bg);
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+}
+.hLeft h1{margin:0; font-size:24px; font-weight:800; letter-spacing:-.4px;}
+.hLeft .sub{color:var(--muted); font-size:14px; margin-top:2px;}
+.hBtns{display:flex; gap:8px;}
+.iconBtn{
+  width:42px; height:42px; border-radius:13px; border:none; cursor:pointer;
+  background:var(--card); color:var(--text); display:flex; align-items:center; justify-content:center;
+  flex:0 0 auto;
+}
+.iconBtn svg{width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
+main{padding:0 16px;}
+.card{background:var(--card); border-radius:20px; padding:18px; margin-top:6px;}
+.totBig{font-size:34px; font-weight:800; letter-spacing:-.5px; margin-top:4px;}
+.totLbl{color:var(--muted); font-size:14px;}
+.sumRow{display:flex; align-items:center; margin-top:12px; font-size:16px;}
+.sumRow .dot{width:10px; height:10px; border-radius:50%; margin-right:12px; flex:0 0 auto;}
+.sumRow .lbl{color:var(--muted); flex:1;}
+.sumRow .val{font-weight:700; white-space:nowrap;}
+.chips{display:flex; gap:8px; margin:16px 0 4px;}
+.chip{
+  border:none; cursor:pointer; padding:10px 18px; border-radius:22px;
+  background:var(--chip); color:var(--text); font-size:15px; font-weight:600;
+}
+.chip.on{background:var(--chipOn); color:var(--chipOnText);}
+.search{
+  width:100%; margin:12px 0 4px; padding:13px 16px; font-size:16px;
+  border:none; border-radius:14px; background:var(--card); color:var(--text); outline:none;
+}
+.groupH{
+  display:flex; justify-content:space-between; align-items:baseline;
+  margin:22px 4px 6px; color:var(--muted); font-weight:700; font-size:17px;
+}
+.groupH .gSum{font-weight:800; color:var(--text); font-size:17px;}
+.row{
+  display:flex; align-items:center; gap:12px;
+  padding:13px 4px; border-bottom:1px solid var(--line); cursor:pointer;
+}
+.row .dot{width:9px; height:9px; border-radius:50%; flex:0 0 auto;}
+.row .mid{flex:1; min-width:0;}
+.row .desc{
+  font-size:16px; font-weight:600; line-height:1.25;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+.row .date{color:var(--muted); font-size:13px; margin-top:3px;}
+.row .amt{font-weight:700; white-space:nowrap; font-size:16px;}
+.empty{color:var(--muted); text-align:center; padding:48px 20px; font-size:15px; line-height:1.5;}
+.empty .hint{margin-top:10px;}
+.fab{
+  position:fixed; right:22px; bottom:calc(96px + env(safe-area-inset-bottom));
+  width:62px; height:62px; border-radius:50%; border:none; cursor:pointer;
+  background:var(--accent); color:#fff; z-index:30;
+  box-shadow:0 8px 24px rgba(10,132,255,.35);
+}
+.fab span{
+  position:absolute; inset:0; margin:auto; width:28px; height:28px;
+}
+.fab svg{width:28px; height:28px; stroke:#fff; stroke-width:2.4; stroke-linecap:round; fill:none; display:block;}
+nav{
+  position:fixed; left:0; right:0; bottom:0; z-index:25;
+  background:var(--navBg); border-top:1px solid var(--line);
+  padding-bottom:env(safe-area-inset-bottom);
+  display:flex; justify-content:space-around;
+}
+nav button{
+  flex:1; border:none; background:none; cursor:pointer; padding:10px 0 8px;
+  color:var(--muted); font-size:11px; font-weight:600;
+  display:flex; flex-direction:column; align-items:center; gap:4px;
+}
+nav button svg{width:24px; height:24px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round;}
+nav button.on{color:var(--accent);}
+.page{display:none;}
+.page.on{display:block;}
+.shade{
+  position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:40;
+  opacity:0; pointer-events:none; transition:opacity .2s;
+}
+.shade.on{opacity:1; pointer-events:auto;}
+.sheet{
+  position:fixed; left:0; right:0; bottom:0; z-index:41;
+  background:var(--sheetBg); border-radius:22px 22px 0 0;
+  padding:14px 20px calc(20px + env(safe-area-inset-bottom));
+  transform:translateY(105%); transition:transform .25s;
+  max-height:92dvh; overflow-y:auto;
+}
+.sheet.on{transform:translateY(0);}
+.grab{width:40px; height:5px; border-radius:3px; background:var(--chip); margin:0 auto 16px;}
+.fLbl{color:var(--muted); font-size:14px; margin:14px 0 7px;}
+.fIn{
+  width:100%; padding:14px 16px; font-size:17px;
+  border:none; border-radius:14px; background:var(--field); color:var(--text); outline:none;
+  min-width:0;
+}
+input[type=date].fIn{-webkit-appearance:none; appearance:none; width:100%; min-width:0;}
+.seg{display:flex; background:var(--field); border-radius:14px; padding:4px; margin-top:7px;}
+.seg button{
+  flex:1; border:none; background:none; color:var(--muted); cursor:pointer;
+  padding:11px 0; border-radius:11px; font-size:16px; font-weight:600;
+}
+.seg button.on{background:var(--card); color:var(--text);}
+.sBtn{
+  width:100%; border:none; border-radius:16px; padding:16px 0; font-size:17px;
+  font-weight:700; cursor:pointer; margin-top:18px; background:var(--accent); color:#fff;
+}
+.sBtn.ghost{background:none; color:var(--muted); margin-top:6px;}
+.sBtn.danger{background:none; color:#ff453a; margin-top:6px; font-weight:600;}
+.chartWrap{background:var(--card); border-radius:20px; padding:16px 10px 8px; margin-top:14px;}
+#chart{width:100%; height:380px; display:block;}
+.legend{color:var(--muted); font-size:14px; line-height:1.5; padding:6px 8px 12px;}
+.barsWrap{margin-top:10px;}
+.barRow{display:flex; align-items:center; gap:10px; margin:10px 0;}
+.barName{width:96px; font-size:15px; color:var(--muted); flex:0 0 auto;}
+.barTrack{flex:1; height:14px; border-radius:7px; background:var(--field); overflow:hidden;}
+.barFill{height:100%; border-radius:7px;}
+.barVal{width:96px; text-align:right; font-weight:700; font-size:15px; flex:0 0 auto;}
+.metrics{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px;}
+.metric{background:var(--card); border-radius:16px; padding:14px;}
+.metric .k{color:var(--muted); font-size:13px;}
+.metric .v{font-size:19px; font-weight:800; margin-top:5px;}
+.topRow{display:flex; align-items:center; gap:12px; padding:12px 4px; border-bottom:1px solid var(--line);}
+.topRow .num{color:var(--muted); width:22px; font-weight:700; flex:0 0 auto;}
+.topRow .dot{width:9px; height:9px; border-radius:50%; flex:0 0 auto;}
+.topRow .mid{flex:1; min-width:0;}
+.topRow .desc{font-size:15px; font-weight:600; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+.topRow .date{color:var(--muted); font-size:12px; margin-top:2px;}
+.topRow .amt{font-weight:800; white-space:nowrap;}
+.setLbl{color:var(--muted); font-size:14px; margin:18px 0 7px;}
+textarea.fIn{min-height:110px; resize:vertical; font-size:14px; line-height:1.5; font-family:inherit;}
+.note{color:var(--muted); font-size:13px; line-height:1.5; margin-top:8px;}
+.hidden{display:none !important;}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="hLeft">
+      <h1>СтройТраты</h1>
+      <div class="sub" id="headSub"></div>
+    </div>
+    <div class="hBtns">
+      <button class="iconBtn" id="btnImport" title="Импорт Excel">
+        <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 20h16"/></svg>
+      </button>
+      <button class="iconBtn" id="btnExport" title="Экспорт Excel">
+        <svg viewBox="0 0 24 24"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M4 20h16"/></svg>
+      </button>
+      <button class="iconBtn" id="btnTheme" title="Тема"></button>
+    </div>
+  </header>
+  <main>
+    <!-- ТРАТЫ -->
+    <section class="page on" id="page-list">
+      <div class="card">
+        <div class="totLbl">Всего</div>
+        <div class="totBig" id="totAll"></div>
+        <div class="sumRow"><span class="dot" style="background:var(--dotM)"></span><span class="lbl">Материалы</span><span class="val" id="sumM"></span></div>
+        <div class="sumRow"><span class="dot" style="background:var(--dotW)"></span><span class="lbl">Работа</span><span class="val" id="sumW"></span></div>
+      </div>
+      <div class="chips">
+        <button class="chip on" data-f="all">Все</button>
+        <button class="chip" data-f="m">Материалы</button>
+        <button class="chip" data-f="w">Работа</button>
+      </div>
+      <input class="search" id="search" type="search" placeholder="Поиск по описанию">
+      <div id="list"></div>
+    </section>
+    <!-- ГРАФИК -->
+    <section class="page" id="page-chart">
+      <div class="chips">
+        <button class="chip on" data-p="all">Весь период</button>
+        <button class="chip" data-p="12">12 мес</button>
+        <button class="chip" data-p="6">6 мес</button>
+      </div>
+      <div class="chartWrap"><canvas id="chart"></canvas></div>
+      <div class="legend">Синий — материалы, оранжевый — работа, пунктир — накопительный итог.</div>
+    </section>
+    <!-- СВОДКА -->
+    <section class="page" id="page-sum">
+      <div class="card barsWrap" id="shareBars"></div>
+      <div class="metrics" id="metrics"></div>
+      <div class="card" style="margin-top:10px; padding:14px 18px;">
+        <div style="font-weight:800; font-size:17px; margin:4px 0 8px;">Самые большие траты</div>
+        <div id="topList"></div>
+      </div>
+    </section>
+    <!-- НАСТРОЙКИ -->
+    <section class="page" id="page-set">
+      <div class="card" style="margin-top:14px;">
+        <div style="font-weight:800; font-size:17px;">Тема</div>
+        <div class="seg" style="margin-top:12px;">
+          <button data-t="light">Светлая</button>
+          <button data-t="dark">Тёмная</button>
+          <button data-t="auto">Системная</button>
+        </div>
+      </div>
+      <div class="card" style="margin-top:12px;">
+        <div style="font-weight:800; font-size:17px;">Словарь ключевых слов</div>
+        <div class="note">Новая трата без колонки «Категория» в Excel распределяется так: сначала ищутся слова материалов, потом работы, остальное — материалы. Если в файле есть колонка «Категория», она главнее словаря.</div>
+        <div class="setLbl">Материалы</div>
+        <textarea class="fIn" id="dictM"></textarea>
+        <div class="setLbl">Работа</div>
+        <textarea class="fIn" id="dictW"></textarea>
+        <button class="sBtn ghost" id="btnDictReset">Вернуть по умолчанию</button>
+      </div>
+    </section>
+  </main>
+  <button class="fab" id="fab"><span><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></span></button>
+  <nav>
+    <button data-page="list" class="on">
+      <svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>Траты
+    </button>
+    <button data-page="chart">
+      <svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>График
+    </button>
+    <button data-page="sum">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></svg>Сводка
+    </button>
+    <button data-page="set">
+      <svg viewBox="0 0 24 24"><path d="M4 8h10M18 8h2M4 16h4M12 16h8"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg>Настройки
+    </button>
+  </nav>
+</div>
+
+<div class="shade" id="shade"></div>
+<div class="sheet" id="sheet">
+  <div class="grab"></div>
+  <div class="fLbl" id="sheetTitle">Новая трата</div>
+  <div class="fLbl">Сумма, ₽</div>
+  <input class="fIn" id="fAmt" type="text" inputmode="decimal" placeholder="0">
+  <div class="fLbl">Описание</div>
+  <input class="fIn" id="fDesc" type="text" placeholder="Например: Песок 10 м3 с доставкой">
+  <div class="fLbl">Дата (необязательно)</div>
+  <input class="fIn" id="fDate" type="date">
+  <div class="fLbl">Категория</div>
+  <div class="seg" id="catSeg">
+    <button data-c="m" class="on">Материалы</button>
+    <button data-c="w">Работа</button>
+  </div>
+  <button class="sBtn" id="btnSave">Сохранить</button>
+  <button class="sBtn danger hidden" id="btnDel">Удалить</button>
+  <button class="sBtn ghost" id="btnCancel">Отмена</button>
+</div>
+
+<input type="file" id="fileIn" accept=".xlsx,.xls,.csv" class="hidden">
+
+<script>
+'use strict';
+/* ===== Словари по умолчанию ===== */
+const DEF_DICT_M = 'блок, бетон, бетоносмесител, доск, брус, бруски, арматур, цемент, песок, пгс, щебень, гравий, галька, глина, базальт, сетка, труб, кольц, металлочерепиц, софит, ливневк, снегозадержател, снегоудержател, утеплит, пенополистирол, пленк, плёнк, геотекстил, леруа, доставк, доставка, кабел, провод, гофра, розетк, выключател, светильник, краск, кисти, пена, клей, шуруп, саморез, гвозд, дюбел, анкер, болт, гайк, шайб, уголок, профиль, шпильк, крепеж, крепл, окн, двер, ворота, лестниц, столб, забор, камер, роутер, кессон, люк, грибок, переходник, гильз, кримпер, наконечник, стриппер, обжимн, крючк, коробк, вытяжк, насос, перфоратор, пил, лопата, тачка, ведр, мешк, перчатк, биты, инструмент, сварочн, маска, болторез, стартер, ямобур, вибропогружател, топор, цепь, чашка, емкость, венчик, герметик, стиз, пароизоляц, гидроизоляц, пенетрон, теплоблок, длинномер, колодец, раструб, восстановител, тепловая, пылесос, бочка, пистолет, диск, электрод, прокатк, вагончик,Deposit, депозит';
+const DEF_DICT_W = 'работа, бурение, демонтаж, монтаж, кладк, экскаватор, кму, кран, подшив, выравниван, засыпк, бобкет, бобкэт, установк, заливк, аванс, оплата, бригад, погрузчик, шлифовк, септик, застройк';
+
+/* ===== Состояние ===== */
+let S = { entries: [], seq: 0, dictM: DEF_DICT_M, dictW: DEF_DICT_W, theme: 'auto', period: 'all', filter: 'all' };
+const LS = 'stroyTratyV2';
+
+function load(){
+  try{
+    const raw = localStorage.getItem(LS);
+    if(raw){ const d = JSON.parse(raw); S = Object.assign(S, d); }
+  }catch(e){}
+}
+function save(){ try{ localStorage.setItem(LS, JSON.stringify(S)); }catch(e){} }
+
+/* ===== Форматирование ===== */
+function fmt(n){
+  return n.toLocaleString('ru-RU', {maximumFractionDigits:0}) + ' \u20BD';
+}
+function fmtShort(n){
+  if(n >= 1e6){ const v = n/1e6; return v.toFixed(1).replace('.', ',') + ' млн'; }
+  if(n >= 1e3){ return Math.round(n/1e3) + ' т'; }
+  return String(Math.round(n));
+}
+const MON = ['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+function fmtDate(s){
+  if(!s) return '';
+  const p = s.split('-');
+  if(p.length === 3) return (+p[2]) + ' ' + MON[(+p[1]) - 1] + ' ' + p[0];
+  return s;
+}
+
+/* ===== Тема ===== */
+function applyTheme(){
+  let t = S.theme;
+  if(t === 'auto'){
+    t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  document.documentElement.setAttribute('data-theme', t);
+  const btn = document.getElementById('btnTheme');
+  btn.innerHTML = t === 'dark'
+    ? '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/></svg>'
+    : '<svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 7 7 0 0 0 20 14.5z"/></svg>';
+  const mt = document.getElementById('metaTheme');
+  if(mt) mt.setAttribute('content', t === 'dark' ? '#0a0a0c' : '#f2f3f7');
+  document.querySelectorAll('#page-set .seg [data-t]').forEach(b=>{
+    b.classList.toggle('on', b.dataset.t === S.theme);
+  });
+}
+window.matchMedia && matchMedia('(prefers-color-scheme: dark)').addEventListener('change', ()=>{ if(S.theme==='auto') applyTheme(); });
+
+/* ===== Категоризация ===== */
+function normList(s){
+  return (s||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);
+}
+function classify(desc){
+  const d = (desc||'').toLowerCase();
+  const m = normList(S.dictM), w = normList(S.dictW);
+  for(const word of m){ if(d.includes(word)) return 'm'; }
+  for(const word of w){ if(d.includes(word)) return 'w'; }
+  return 'm';
+}
+
+/* ===== Вычисления ===== */
+function totals(list){
+  let m = 0, w = 0;
+  for(const e of list){ if(e.cat === 'w') w += e.amount; else m += e.amount; }
+  return { m, w, all: m + w };
+}
+function sortedDesc(){
+  return S.entries.slice().sort((a,b)=> b.order - a.order);
+}
+
+/* ===== Список ===== */
+function renderList(){
+  const f = S.filter, q = (document.getElementById('search').value||'').trim().toLowerCase();
+  let list = sortedDesc();
+  if(f === 'm') list = list.filter(e=>e.cat==='m');
+  if(f === 'w') list = list.filter(e=>e.cat==='w');
+  if(q) list = list.filter(e=>(e.desc||'').toLowerCase().includes(q));
+
+  const t = totals(S.entries);
+  document.getElementById('headSub').textContent = fmt(t.all) + ' \u00B7 ' + S.entries.length + ' ' + plural(S.entries.length);
+  document.getElementById('totAll').textContent = fmt(t.all);
+  document.getElementById('sumM').textContent = fmt(t.m);
+  document.getElementById('sumW').textContent = fmt(t.w);
+
+  const el = document.getElementById('list');
+  if(!S.entries.length){
+    el.innerHTML = '<div class="empty">Пока нет ни одной траты.<div class="hint">Нажмите «Импорт Excel» в шапке — приложение заполнится из вашего файла, или «+», чтобы добавить первую трату.</div></div>';
+    return;
+  }
+  let html = '', curYear = null, groupSum = 0, buf = '';
+  const flush = ()=>{
+    if(curYear !== null){
+      html += '<div class="groupH"><span>' + curYear + '</span><span class="gSum">' + fmt(groupSum) + '</span></div>' + buf;
+    }
+  };
+  for(const e of list){
+    const y = e.year || (e.date ? +e.date.split('-')[0] : 0);
+    if(y !== curYear){ flush(); curYear = y; groupSum = 0; buf = ''; }
+    groupSum += e.amount;
+    buf += '<div class="row" data-id="' + e.id + '">'
+      + '<span class="dot" style="background:' + (e.cat==='w' ? 'var(--dotW)' : 'var(--dotM)') + '"></span>'
+      + '<div class="mid"><div class="desc">' + esc(e.desc) + '</div><div class="date">' + (e.date ? fmtDate(e.date) : (e.year || '')) + '</div></div>'
+      + '<div class="amt">' + fmt(e.amount) + '</div></div>';
+  }
+  flush();
+  el.innerHTML = html;
+  el.querySelectorAll('.row').forEach(r=>{
+    r.addEventListener('click', ()=> openSheet(+r.dataset.id));
+  });
+}
+function plural(n){
+  const a = Math.abs(n) % 100, b = a % 10;
+  if(a > 10 && a < 20) return 'трат';
+  if(b > 1 && b < 5) return 'траты';
+  if(b === 1) return 'трата';
+  return 'трат';
+}
+function esc(s){
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+/* ===== Шторка добавления/редактирования ===== */
+let editId = null, editCat = 'm', delArm = 0, delTimer = null;
+function openSheet(id){
+  editId = id || null;
+  const e = id ? S.entries.find(x=>x.id===id) : null;
+  document.getElementById('sheetTitle').textContent = e ? 'Редактирование траты' : 'Новая трата';
+  document.getElementById('fAmt').value = e ? String(e.amount) : '';
+  document.getElementById('fDesc').value = e ? e.desc : '';
+  document.getElementById('fDate').value = e && e.date ? e.date : '';
+  editCat = e ? e.cat : 'm';
+  setSeg();
+  const del = document.getElementById('btnDel');
+  del.classList.toggle('hidden', !e);
+  del.textContent = 'Удалить';
+  delArm = 0;
+  document.getElementById('shade').classList.add('on');
+  document.getElementById('sheet').classList.add('on');
+}
+function closeSheet(){
+  document.getElementById('shade').classList.remove('on');
+  document.getElementById('sheet').classList.remove('on');
+}
+function setSeg(){
+  document.querySelectorAll('#catSeg button').forEach(b=>{
+    b.classList.toggle('on', b.dataset.c === editCat);
+  });
+}
+document.querySelectorAll('#catSeg button').forEach(b=>{
+  b.addEventListener('click', ()=>{ editCat = b.dataset.c; setSeg(); });
+});
+document.getElementById('fab').addEventListener('click', ()=> openSheet(null));
+document.getElementById('btnCancel').addEventListener('click', closeSheet);
+document.getElementById('shade').addEventListener('click', closeSheet);
+document.getElementById('btnSave').addEventListener('click', ()=>{
+  const amt = parseFloat((document.getElementById('fAmt').value||'').replace(/\s/g,'').replace(',','.'));
+  const desc = document.getElementById('fDesc').value.trim();
+  if(!desc || !isFinite(amt) || amt <= 0) return;
+  const date = document.getElementById('fDate').value || '';
+  if(editId){
+    const e = S.entries.find(x=>x.id===editId);
+    e.amount = amt; e.desc = desc; e.date = date;
+    e.year = date ? +date.split('-')[0] : e.year;
+    e.cat = editCat;
+  }else{
+    S.entries.push({ id: ++S.seq, order: S.seq, amount: amt, desc: desc, date: date,
+      year: date ? +date.split('-')[0] : (new Date().getFullYear()), cat: editCat });
+  }
+  save(); closeSheet(); renderAll();
+});
+document.getElementById('btnDel').addEventListener('click', function(){
+  if(!delArm){
+    delArm = 1;
+    this.textContent = 'Нажмите ещё раз для удаления';
+    delTimer = setTimeout(()=>{ delArm = 0; this.textContent = 'Удалить'; }, 2500);
+  }else{
+    clearTimeout(delTimer); delArm = 0;
+    S.entries = S.entries.filter(x=>x.id !== editId);
+    save(); closeSheet(); renderAll();
+  }
+});
+
+/* ===== Фильтры и поиск ===== */
+document.querySelectorAll('#page-list .chip').forEach(c=>{
+  c.addEventListener('click', ()=>{
+    document.querySelectorAll('#page-list .chip').forEach(x=>x.classList.remove('on'));
+    c.classList.add('on'); S.filter = c.dataset.f; save(); renderList();
+  });
+});
+document.getElementById('search').addEventListener('input', renderList);
+
+/* ===== Вкладки ===== */
+document.querySelectorAll('nav button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('nav button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+    document.getElementById('page-' + b.dataset.page).classList.add('on');
+    if(b.dataset.page === 'chart') requestAnimationFrame(drawChart);
+    if(b.dataset.page === 'sum') renderSummary();
+  });
+});
+
+/* ===== ГРАФИК ===== */
+document.querySelectorAll('#page-chart .chip').forEach(c=>{
+  c.addEventListener('click', ()=>{
+    document.querySelectorAll('#page-chart .chip').forEach(x=>x.classList.remove('on'));
+    c.classList.add('on');
+    S.period = c.dataset.p; save(); drawChart();
+  });
+});
+function buildBuckets(){
+  const byMonth = S.entries.length > 0 && S.entries.every(e=>e.date);
+  const map = new Map();
+  for(const e of S.entries){
+    let key, label;
+    if(byMonth){
+      key = e.date.slice(0,7); label = MON[(+e.date.slice(5,7))-1] + ' ' + e.date.slice(2,4);
+    }else{
+      key = String(e.year || (e.date ? +e.date.split('-')[0] : 0)); label = key;
+    }
+    if(!map.has(key)) map.set(key, { label, m:0, w:0 });
+    const b = map.get(key);
+    if(e.cat === 'w') b.w += e.amount; else b.m += e.amount;
+  }
+  let arr = Array.from(map.entries()).sort((a,b)=> a[0] < b[0] ? -1 : 1).map(x=>x[1]);
+  if(S.period === '12') arr = arr.slice(-12);
+  if(S.period === '6') arr = arr.slice(-6);
+  return arr;
+}
+function drawChart(){
+  const cv = document.getElementById('chart');
+  const wrap = cv.parentElement;
+  const dpr = window.devicePixelRatio || 1;
+  const W = wrap.clientWidth - 20, H = 380;
+  cv.width = W * dpr; cv.height = H * dpr;
+  cv.style.width = W + 'px'; cv.style.height = H + 'px';
+  const ctx = cv.getContext('2d');
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.clearRect(0,0,W,H);
+
+  const css = getComputedStyle(document.documentElement);
+  const cM = css.getPropertyValue('--barM').trim() || '#0a84ff';
+  const cW = css.getPropertyValue('--barW').trim() || '#ff9500';
+  const cGrid = css.getPropertyValue('--grid').trim() || '#e3e5ec';
+  const cText = css.getPropertyValue('--text').trim() || '#111318';
+  const cMuted = css.getPropertyValue('--muted').trim() || '#8a8f98';
+
+  const buckets = buildBuckets();
+  if(!buckets.length){
+    ctx.fillStyle = cMuted; ctx.font = '15px -apple-system,sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Нет данных — импортируйте Excel или добавьте траты', W/2, H/2);
+    return;
+  }
+  const padL = 8, padR = 8, padT = 46, padB = 34;
+  const plotW = W - padL - padR, plotH = H - padT - padB;
+  const maxV = Math.max(...buckets.map(b=>b.m + b.w), 1);
+  const slot = plotW / buckets.length;
+  const barW = Math.min(52, slot * 0.5);
+
+  // сетка
+  ctx.strokeStyle = cGrid; ctx.lineWidth = 1; ctx.textAlign = 'center';
+  for(let i = 0; i <= 4; i++){
+    const y = padT + plotH * i / 4;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+  }
+
+  let cum = 0;
+  const pts = [];
+  buckets.forEach((b, i)=>{
+    const total = b.m + b.w;
+    cum += total;
+    const cx = padL + slot * (i + 0.5);
+    const x = cx - barW / 2;
+    const hM = plotH * (b.m / maxV);
+    const hW = plotH * (b.w / maxV);
+    const yBase = padT + plotH;
+    // материалы — нижний сегмент (синий)
+    ctx.fillStyle = cM;
+    roundTopRect(ctx, x, yBase - hM, barW, hM, 5);
+    ctx.fill();
+    // работа — верхний сегмент (оранжевый)
+    if(hW > 0){
+      ctx.fillStyle = cW;
+      roundTopRect(ctx, x, yBase - hM - hW, barW, hW, 5);
+      ctx.fill();
+    }
+    // подпись суммы
+    ctx.fillStyle = cText; ctx.font = '600 13px -apple-system,sans-serif';
+    ctx.fillText(fmtShort(total), cx, yBase - hM - hW - 8);
+    pts.push([cx, yBase - hM - hW]);
+    // подпись оси
+    const step = Math.max(1, Math.ceil(buckets.length / 16));
+    if(i % step === 0){
+      ctx.fillStyle = cMuted; ctx.font = '12px -apple-system,sans-serif';
+      ctx.fillText(b.label, cx, H - 12);
+    }
+  });
+
+  // накопительная линия
+  ctx.strokeStyle = cText; ctx.lineWidth = 2; ctx.setLineDash([6,5]);
+  ctx.beginPath();
+  pts.forEach((p, i)=>{ i ? ctx.lineTo(p[0], p[1] - 6) : ctx.moveTo(p[0], p[1] - 6); });
+  ctx.stroke(); ctx.setLineDash([]);
+}
+function roundTopRect(ctx, x, y, w, h, r){
+  if(h <= 0) return;
+  r = Math.min(r, w/2, h);
+  ctx.beginPath();
+  ctx.moveTo(x, y + h);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h);
+  ctx.closePath();
+}
+window.addEventListener('resize', ()=>{
+  const chart = document.getElementById('page-chart');
+  if(chart.classList.contains('on')) drawChart();
+});
+
+/* ===== СВОДКА ===== */
+function renderSummary(){
+  const t = totals(S.entries);
+  const bars = document.getElementById('shareBars');
+  if(!S.entries.length){
+    bars.innerHTML = '<div class="empty" style="padding:24px;">Нет данных для анализа.</div>';
+    document.getElementById('metrics').innerHTML = '';
+    document.getElementById('topList').innerHTML = '';
+    return;
+  }
+  const pctM = t.all ? Math.round(t.m / t.all * 100) : 0;
+  const pctW = 100 - pctM;
+  bars.innerHTML =
+    '<div style="font-weight:800; font-size:17px; margin-bottom:14px;">Доли расходов</div>'
+    + barRowHtml('Материалы', 'var(--dotM)', pctM, t.m)
+    + barRowHtml('Работа', 'var(--dotW)', pctW, t.w);
+
+  // средний расход
+  const ds = S.entries.filter(e=>e.date).map(e=>e.date).sort();
+  let per = '';
+  if(ds.length && ds.length === S.entries.length){
+    const d1 = new Date(ds[0]), d2 = new Date(ds[ds.length-1]);
+    const months = Math.max(1, Math.round((d2 - d1) / (1000*60*60*24*30.44)));
+    per = '≈ ' + fmt(Math.round(t.all / months)) + ' / мес';
+  }else{
+    const ys = Array.from(new Set(S.entries.map(e=>e.year || 0))).filter(Boolean).sort();
+    const yrs = ys.length > 1 ? (ys[ys.length-1] - ys[0] + 1) : 1;
+    per = '≈ ' + fmt(Math.round(t.all / yrs)) + ' / год';
+  }
+  const big = S.entries.reduce((a,b)=> b.amount > (a?a.amount:0) ? b : a, null);
+  document.getElementById('metrics').innerHTML =
+    '<div class="metric"><div class="k">Средний расход</div><div class="v">' + per + '</div></div>'
+    + '<div class="metric"><div class="k">Всего трат</div><div class="v">' + S.entries.length + '</div></div>'
+    + '<div class="metric"><div class="k">Самая крупная</div><div class="v">' + (big ? fmt(big.amount) : '—') + '</div></div>'
+    + '<div class="metric"><div class="k">Работа от всех трат</div><div class="v">' + pctW + '%</div></div>';
+
+  const top = S.entries.slice().sort((a,b)=> b.amount - a.amount).slice(0,5);
+  document.getElementById('topList').innerHTML = top.map((e, i)=>
+    '<div class="topRow"><span class="num">' + (i+1) + '</span>'
+    + '<span class="dot" style="background:' + (e.cat==='w' ? 'var(--dotW)' : 'var(--dotM)') + '"></span>'
+    + '<div class="mid"><div class="desc">' + esc(e.desc) + '</div>'
+    + '<div class="date">' + (e.date ? fmtDate(e.date) : (e.year||'')) + '</div></div>'
+    + '<div class="amt">' + fmt(e.amount) + '</div></div>'
+  ).join('');
+}
+function barRowHtml(name, color, pct, val){
+  return '<div class="barRow"><span class="barName">' + name + ' · ' + pct + '%</span>'
+    + '<span class="barTrack"><span class="barFill" style="width:' + pct + '%; background:' + color + '"></span></span>'
+    + '<span class="barVal">' + fmt(val) + '</span></div>';
+}
+
+/* ===== ИМПОРТ EXCEL ===== */
+document.getElementById('btnImport').addEventListener('click', ()=>{
+  document.getElementById('fileIn').click();
+});
+document.getElementById('fileIn').addEventListener('change', function(){
+  const file = this.files[0]; this.value = '';
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev)=>{
+    try{ doImport(new Uint8Array(ev.target.result)); }
+    catch(err){ alert('Не удалось прочитать файл: ' + err.message); }
+  };
+  reader.readAsArrayBuffer(file);
+});
+function xlsxDate(v){
+  if(v == null || v === '') return null;
+  if(v instanceof Date) return iso(v);
+  if(typeof v === 'number' && isFinite(v) && v > 1000 && v < 60000){
+    const d = XLSX.SSF.parse_date_code(v);
+    if(d && d.y) return iso(new Date(d.y, d.m - 1, d.d));
+  }
+  const s = String(v).trim();
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if(m) return m[1] + '-' + m[2] + '-' + m[3];
+  m = s.match(/^(\d{1,2})[.\-/](\d{1,2})[.\-/](\d{4})/);
+  if(m) return m[3] + '-' + m[2].padStart(2,'0') + '-' + m[1].padStart(2,'0');
+  m = s.match(/^(\d{4})$/);
+  if(m) return null;
+  return null;
+}
+function iso(d){
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function doImport(data){
+  const wb = XLSX.read(data, {type:'array'});
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(ws, {header:1, raw:true, defval:''});
+  // ищем строку заголовков
+  let hi = -1, col = {};
+  for(let i = 0; i < Math.min(rows.length, 20); i++){
+    const r = rows[i].map(c=>String(c).trim().toLowerCase());
+    const di = r.findIndex(c=>/^дата/.test(c));
+    const oi = r.findIndex(c=>/описание|трат|наименован/.test(c));
+    const si = r.findIndex(c=>/сумма/.test(c));
+    if(si >= 0 && oi >= 0){
+      hi = i;
+      col = {
+        d: di, o: oi, s: si,
+        c: r.findIndex(c=>/категор/.test(c)),
+        y: r.findIndex(c=>/^год/.test(c))
+      };
+      break;
+    }
+  }
+  if(hi < 0){ alert('Не нашёл строку заголовков с колонками «Описание» и «Сумма»'); return; }
+  const out = [];
+  let prevYear = null, prevDate = null, ord = 0;
+  for(let i = hi + 1; i < rows.length; i++){
+    const r = rows[i];
+    const desc = col.o >= 0 ? String(r[col.o]||'').trim() : '';
+    let amount = col.s >= 0 ? Number(String(r[col.s]).replace(/\s/g,'').replace(',','.')) : NaN;
+    if(!desc || !isFinite(amount) || amount <= 0) continue;
+    if(/^итог/i.test(desc)) continue;
+    let catRaw = col.c >= 0 ? String(r[col.c]||'').trim().toLowerCase() : '';
+    let cat = catRaw.startsWith('мат') ? 'm' : (catRaw.startsWith('работ') ? 'w' : '');
+    if(!cat) cat = classify(desc);
+    let date = col.d >= 0 ? xlsxDate(r[col.d]) : null;
+    if(!date) date = prevDate; // пустая дата — берём предыдущую (файл хронологический)
+    let year = date ? +date.split('-')[0] : null;
+    if(!year && col.y >= 0){ const y = parseInt(r[col.y], 10); if(y > 1990 && y < 2100) year = y; }
+    if(!year) year = prevYear || new Date().getFullYear();
+    prevYear = year; if(date) prevDate = date;
+    out.push({ id: ++S.seq, order: ord++, amount, desc, date, year, cat });
+  }
+  if(!out.length){ alert('В файле не найдено трат'); return; }
+  if(S.entries.length && !confirm('Заменить текущие траты (' + S.entries.length + ' шт.) данными из файла (' + out.length + ' шт.)?')) return;
+  S.entries = out;
+  save(); renderAll();
+}
+/* ===== ЭКСПОРТ ===== */
+document.getElementById('btnExport').addEventListener('click', ()=>{
+  const list = sortedDesc().reverse(); // в хронологическом порядке
+  const today = new Date();
+  const fname = 'расходы_строительство_' + iso(today) + '.xlsx';
+  const rows = [['Дата','Описание','Категория','Сумма']];
+  let tm = 0, tw = 0;
+  for(const e of list){
+    rows.push([e.date || (e.year ? String(e.year) : ''), e.desc, e.cat === 'w' ? 'Работа' : 'Материалы', e.amount]);
+    if(e.cat === 'w') tw += e.amount; else tm += e.amount;
+  }
+  rows.push(['','ИТОГО','', tm + tw]);
+  const sumRows = [['Категория','Сумма','Доля'],
+    ['Материалы', tm, tm + tw ? +(tm/(tm+tw)).toFixed(3) : 0],
+    ['Работа', tw, tm + tw ? +(tw/(tm+tw)).toFixed(3) : 0],
+    ['ИТОГО', tm + tw, 1]];
+  if(window.XLSX){
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'Расходы');
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sumRows), 'Сводка');
+    XLSX.writeFile(wb, fname);
+  }else{
+    const csv = '\uFEFF' + rows.map(r=>r.map(c=>'"' + String(c).replace(/"/g,'""') + '"').join(';')).join('\n');
+    const blob = new Blob([csv], {type:'text/csv;charset=utf-8'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = fname.replace('.xlsx', '.csv');
+    a.click();
+  }
+});
+
+/* ===== НАСТРОЙКИ ===== */
+const dM = document.getElementById('dictM'), dW = document.getElementById('dictW');
+dM.value = S.dictM; dW.value = S.dictW;
+dM.addEventListener('input', ()=>{ S.dictM = dM.value; save(); });
+dW.addEventListener('input', ()=>{ S.dictW = dW.value; save(); });
+document.getElementById('btnDictReset').addEventListener('click', ()=>{
+  S.dictM = DEF_DICT_M; S.dictW = DEF_DICT_W;
+  dM.value = S.dictM; dW.value = S.dictW; save();
+});
+document.querySelectorAll('#page-set .seg [data-t]').forEach(b=>{
+  b.addEventListener('click', ()=>{ S.theme = b.dataset.t; save(); applyTheme(); });
+});
+document.getElementById('btnTheme').addEventListener('click', ()=>{
+  S.theme = (document.documentElement.getAttribute('data-theme') === 'dark') ? 'light' : 'dark';
+  save(); applyTheme();
+});
+
+/* ===== Общий рендер ===== */
+function renderAll(){ renderList(); if(document.getElementById('page-chart').classList.contains('on')) drawChart(); if(document.getElementById('page-sum').classList.contains('on')) renderSummary(); }
+
+load(); applyTheme(); renderList();
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
