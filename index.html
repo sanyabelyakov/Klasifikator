@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>СтройТраты</title>
+<meta name="theme-color" id="themeColor" content="#f4f6fb">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="https://unpkg.com/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+<style>
+:root{
+  --bg:#f4f6fb; --card:#ffffff; --text:#1c2333; --muted:#68718b;
+  --accent:#3d5af1; --accent-soft:#e7ecff; --border:#e3e8f2;
+  --mat:#2f6fed; --work:#f2994a; --shadow:0 2px 10px rgba(20,30,60,.07);
+}
+[data-theme="dark"]{
+  --bg:#12151d; --card:#1b2029; --text:#e8ecf5; --muted:#97a1b8;
+  --accent:#7c9bff; --accent-soft:#243052; --border:#2a3140;
+  --mat:#5b8cff; --work:#f0a35e; --shadow:0 2px 10px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,'Segoe UI',Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);padding-bottom:86px;transition:background .25s,color .25s}
+header{position:sticky;top:0;z-index:20;background:var(--card);border-bottom:1px solid var(--border);padding:12px 14px;display:flex;align-items:center;gap:8px;box-shadow:var(--shadow);transition:background .25s}
+h1{font-size:17px;margin:0;flex:1;display:flex;align-items:center;gap:8px;font-weight:700}
+h1 img{width:26px;height:26px;border-radius:7px}
+.iconbtn{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:12px;padding:8px 10px;font-size:16px;cursor:pointer;line-height:1}
+main{padding:14px 14px 0;max-width:720px;margin:0 auto}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:10px 12px;box-shadow:var(--shadow)}
+.stat b{display:block;font-size:16px;white-space:nowrap}
+.stat span{font-size:11px;color:var(--muted)}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;box-shadow:var(--shadow);margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:14px}
+label{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
+input,select,textarea{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:12px;font-size:15px;background:var(--bg);color:var(--text);outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+.btn{width:100%;margin-top:12px;padding:13px;border:0;border-radius:14px;background:var(--accent);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+.btn.sec{background:var(--accent-soft);color:var(--accent)}
+.hint{font-size:12px;color:var(--muted);margin-top:8px}
+.filters{display:flex;gap:8px;margin-bottom:10px}
+.chip{flex:1;text-align:center;padding:8px;border-radius:999px;border:1px solid var(--border);background:var(--card);color:var(--muted);font-size:13px;cursor:pointer}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.exp{display:flex;align-items:center;gap:10px;padding:11px 12px;border-bottom:1px solid var(--border);cursor:pointer}
+.exp:last-child{border-bottom:0}
+.exp .dot{width:9px;height:9px;border-radius:50%;flex:none}
+.dot.materials{background:var(--mat)}.dot.work{background:var(--work)}
+.exp .d{flex:1;min-width:0}
+.exp .d div{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exp .d small{color:var(--muted);font-size:11px}
+.exp .s{font-weight:600;font-size:14px;white-space:nowrap}
+.exp .x{border:0;background:none;color:var(--muted);font-size:17px;cursor:pointer;padding:4px}
+.yearhead{font-size:12px;font-weight:700;color:var(--muted);padding:10px 12px 4px;text-transform:uppercase;letter-spacing:.4px}
+canvas{width:100%;display:block}
+.legend{display:flex;gap:14px;justify-content:center;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+.bar{height:10px;border-radius:6px;background:var(--bg);overflow:hidden;margin-top:6px}
+.bar>div{height:100%;border-radius:6px}
+.rowline{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin-top:12px}
+.rowline b{font-size:14px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 6px;text-align:right;border-bottom:1px solid var(--border)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--border);padding:6px 8px calc(8px + env(safe-area-inset-bottom));z-index:30}
+nav button{flex:1;border:0;background:none;color:var(--muted);font-size:11px;cursor:pointer;padding:6px 2px;border-radius:12px;font-family:inherit}
+nav button span{display:block;font-size:19px;margin-bottom:2px}
+nav button.on{color:var(--accent);font-weight:600}
+.overlay{position:fixed;inset:0;background:rgba(10,14,25,.5);display:none;z-index:40}
+.overlay.show{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-radius:22px 22px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));z-index:50;max-height:88vh;overflow:auto;transform:translateY(100%);transition:transform .25s}
+.sheet.show{transform:translateY(0)}
+.sheet h3{margin:0 0 6px;font-size:16px}
+.hidden{display:none}
+.kwbox{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:420px){.kwbox{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1><img src="icon-192.png" alt="">СтройТраты</h1>
+  <button class="iconbtn" id="themeBtn" title="Тема">🌙</button>
+  <button class="iconbtn" id="importBtn" title="Импорт Excel">📥</button>
+  <button class="iconbtn" id="exportBtn" title="Excel">📊</button>
+  <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" class="hidden">
+</header>
+<main>
+  <section id="tab-list">
+    <div class="stats">
+      <div class="stat"><span>Всего</span><b id="stTotal">—</b></div>
+      <div class="stat"><span id="stYearLabel">За год</span><b id="stYear">—</b></div>
+      <div class="stat"><span>Записей</span><b id="stCount">—</b></div>
+    </div>
+    <div class="card">
+      <div class="filters">
+        <div class="chip on" data-f="all">Все</div>
+        <div class="chip" data-f="materials">Материалы</div>
+        <div class="chip" data-f="work">Работа</div>
+      </div>
+      <div id="expList"></div>
+    </div>
+    <button class="btn" id="addBtn">＋ Добавить трату</button>
+    <div class="hint" style="text-align:center;margin-bottom:8px">Тап по строке — редактирование</div>
+  </section>
+
+  <section id="tab-chart" class="hidden">
+    <div class="card">
+      <h3>Расход по годам</h3>
+      <canvas id="chart" height="300"></canvas>
+      <div class="legend">
+        <span><i style="background:var(--mat)"></i>Материалы</span>
+        <span><i style="background:var(--work)"></i>Работа</span>
+        <span><i style="background:var(--accent);height:3px;border-radius:2px"></i>Накопительно</span>
+      </div>
+    </div>
+    <div class="card" id="chartTable"></div>
+  </section>
+
+  <section id="tab-summary" class="hidden">
+    <div class="card">
+      <h3>Структура расходов</h3>
+      <div id="sumCats"></div>
+    </div>
+    <div class="card">
+      <h3>По годам</h3>
+      <table id="sumTable"></table>
+    </div>
+  </section>
+
+  <section id="tab-settings" class="hidden">
+    <div class="card">
+      <h3>Тема</h3>
+      <div class="filters" id="themeChips">
+        <div class="chip" data-t="light">Светлая</div>
+        <div class="chip" data-t="dark">Тёмная</div>
+      </div>
+      <div class="hint">Кнопка 🌙 в шапке тоже переключает тему. Выбор запоминается.</div>
+    </div>
+    <div class="card">
+      <h3>Ключевые слова категорий</h3>
+      <div class="kwbox">
+        <div><label>Материалы</label><textarea id="kwMat" rows="6"></textarea></div>
+        <div><label>Работа</label><textarea id="kwWork" rows="6"></textarea></div>
+      </div>
+      <div class="hint">Слова через запятую. Проверяются сверху вниз: исключения → работа → материалы. Без совпадений трата считается материалом.</div>
+      <button class="btn" id="kwSave">Сохранить и пересчитать</button>
+      <button class="btn sec" id="kwReset">Вернуть словарь по умолчанию</button>
+    </div>
+    <div class="card">
+      <h3>Данные</h3>
+      <div class="hint" style="margin:0">Все траты хранятся в этом браузере. Кнопка 📥 в шапке заменяет их содержимым выбранного Excel-файла (колонки «Описание», «Сумма», «Год»).</div>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <button class="on" data-tab="tab-list"><span>🧾</span>Траты</button>
+  <button data-tab="tab-chart"><span>📈</span>График</button>
+  <button data-tab="tab-summary"><span>🥧</span>Сводка</button>
+  <button data-tab="tab-settings"><span>⚙️</span>Настройки</button>
+</nav>
+
+<div class="overlay" id="overlay"></div>
+<div class="sheet" id="sheet">
+  <h3 id="sheetTitle">Новая трата</h3>
+  <label>Описание</label><input id="fDesc" placeholder="Например: Доска 3 м3">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <div><label>Сумма, ₽</label><input id="fSum" type="number" inputmode="decimal" placeholder="0"></div>
+    <div><label>Год</label><select id="fYear"></select></div>
+  </div>
+  <label>Категория (определяется по словам, можно сменить)</label>
+  <select id="fCat">
+    <option value="materials">Материалы</option>
+    <option value="work">Работа</option>
+  </select>
+  <div class="hint" id="catHint"></div>
+  <button class="btn" id="saveBtn">Сохранить</button>
+  <button class="btn sec" id="delBtn">Удалить</button>
+</div>
+
+<script>
+const BUILT_IN = [["Покупка земельного участка", 1350000, 2023], ["Бурение скважины на 58м", 232000, 2023], ["Демонтаж старого фундамента (Кран)", 12000, 2023], ["Работа Али по демонтажу", 15000, 2023], ["Работа экскаватора по демонтажу", 30000, 2023], ["Выравнивание подушки под гараж", 6000, 2023], ["Песок 22 м3 с доставкой", 22000, 2023], ["Арматура на весь фундамент с доставкой", 210500, 2023], ["Пленка под бетон в Леруа", 9400, 2023], ["Покупка тачки и лопаты", 3785, 2023], ["Песок 10 м3 с доставкой", 13000, 2023], ["Мелочи в Леруа", 3200, 2023], ["Доска", 54000, 2023], ["Работа КМУ", 2000, 2023], ["Проволока и электроды", 1000, 2023], ["Бетон и бетононасос", 182100, 2023], ["Аванс за работу по фундаменту", 160000, 2023], ["Блоки ФБС", 213950, 2023], ["Доставка блоков", 52500, 2023], ["Цемент", 13250, 2023], ["Трубы", 2319, 2023], ["Гофра для кабеля", 4715, 2023], ["Песок", 5000, 2023], ["Покупка бетономешалки", 16020, 2023], ["Монтаж ФБС краном 32т", 40600, 2023], ["Трубы", 10950, 2023], ["Доска 3м3 с доставкой", 40500, 2023], ["Бруски", 3840, 2023], ["Проволока", 3850, 2023], ["Блоки стена в цоколе гаража", 7150, 2023], ["Шурупы", 837, 2023], ["Углы и демпфер", 2572, 2023], ["КМУ", 4000, 2023], ["Ведро 2 шт", 500, 2023], ["Проволока", 600, 2023], ["Доска", 8950, 2023], ["Бетон армопояс 19 м3", 102650, 2023], ["Бетононасос 4 часа", 22000, 2023], ["Пена", 950, 2023], ["Шлифовка бетона", 35000, 2023], ["Уголок и оклеечная гидроизоляция", 29186, 2023], ["Кисти", 600, 2023], ["Пенополистирол", 39560, 2023], ["Блоки под дом", 500000, 2023], ["Пенополистирол", 16200, 2023], ["ПГС", 24000, 2023], ["Сетка кладочная", 14236, 2023], ["Экскаватор засыпка", 35000, 2023], ["Экскаватор засыпка", 26250, 2023], ["Трубы канализации", 4832, 2023], ["Бурение отверстий", 6000, 2023], ["ПГС", 12000, 2023], ["Сетка", 2000, 2023], ["Бетон и бетононасос", 116200, 2023], ["Работа по фундаменту", 187000, 2023], ["Работа выкладывание стены в гараже", 6700, 2023], ["Леруа", 12600, 2023], ["Сетка кладочная", 14000, 2023], ["Доставка вагончика", 7000, 2023], ["Пена", 28800, 2023], ["Пистолет", 1150, 2023], ["Песок", 10000, 2023], ["Доставка блоков 12 поддонов", 5800, 2023], ["Цемент", 7800, 2023], ["Доставка блоков", 6000, 2023], ["Доставка блоков", 6000, 2023], ["Работа по кладке аванс", 200000, 2023], ["Сетка кладочная", 1274, 2023], ["Бочка", 700, 2023], ["Диски сухой рез", 1532, 2023], ["Доставка блоков", 6000, 2023], ["Доска", 70000, 2023], ["Доставка доски", 4000, 2023], ["Уголок и арматура на армопояс", 90000, 2023], ["Доставка металла", 2000, 2023], ["Теплоблок депозит", 150000, 2023], ["Работа по кладке", 120000, 2023], ["Доставка теплоблока", 6000, 2023], ["Цемент", 5500, 2023], ["Диски и электроды", 1500, 2023], ["Покупка материалов", 1500, 2023], ["Оплата за свай под столбы", 20000, 2023], ["Дюбеля", 1890, 2023], ["Бетон на столбы", 27750, 2023], ["Работа столбы", 25000, 2023], ["Шпильки армопояс", 15750, 2023], ["Доставка блоков", 6000, 2023], ["Саморезы", 1500, 2023], ["Цемент", 2500, 2023], ["Доставка блоков", 3500, 2023], ["Работа по кладке", 124300, 2023], ["Брус на крышу", 54690, 2023], ["Доставка", 2000, 2023], ["Доска", 181000, 2023], ["Гайки, шайбы, уголки", 13300, 2023], ["Пакля, пластины", 8900, 2023], ["Металлочерепица", 323192, 2023], ["Доставка доски", 4000, 2023], ["Доставка доски", 2000, 2023], ["Доставка доски", 6000, 2023], ["Работа крыша", 250000, 2023], ["Доска 40 шт 180 на 50 длиной 6м", 32200, 2023], ["Доставка доски", 2000, 2023], ["Работа по крыше", 200000, 2023], ["Экскаватор септик", 27500, 2024], ["Щебень базальт 20-40", 29000, 2024], ["Труба дренажная и геотекстиль", 14997, 2024], ["Кольца", 56000, 2024], ["КМУ", 6000, 2024], ["Кран под кольца", 8000, 2024], ["Длинномер", 12000, 2024], ["Трубы под септик и кессон", 4300, 2024], ["Клей пена, пенополистирол для кессона", 4110, 2024], ["Крышки на кольца и метровое кольцо", 16800, 2024], ["Грибок на трубы", 1454, 2024], ["Кабель в дом", 19200, 2024], ["ПГС 15 м3", 14000, 2024], ["Трубы на вытяжку", 1713, 2024], ["Переходники на трубы", 1002, 2024], ["Лопата", 1209, 2024], ["Пенополистирол и пена", 2140, 2024], ["ПГС 15 м3", 14000, 2024], ["Бруски и доски на подшив крыши", 6800, 2024], ["Гнутый профиль подшив крыши", 22603, 2024], ["Софиты и ливневка с снегозадержателями", 133364, 2024], ["Снегоудержатели лобовой профиль", 3770, 2024], ["Работа по подшиву крыши", 140000, 2024], ["Экскаватор выравнивание участка", 12000, 2024], ["Глина для выравнивания", 16000, 2024], ["Дренажный насос", 2990, 2025], ["Перфоратор Вихрь", 10564, 2025], ["ПГС 16 м3 и доставка", 17000, 2025], ["Леруа мелочи к забору (краска и крышки)", 5480, 2025], ["Столбы", 25719, 2025], ["Вибропогружатель+кабель и автоматы", 13124, 2025], ["Сварочник", 5230, 2025], ["Светильники", 1995, 2025], ["Электропила", 4805, 2025], ["Столбы", 46000, 2025], ["Доставка столбов", 1000, 2025], ["Леруа (все для электрики)", 5171, 2025], ["Краска и всякая мелочь", 2117, 2025], ["Сетка для габионов", 116185, 2025], ["Геотекстиль и люк для кессона", 8208, 2025], ["Краска", 800, 2025], ["Базальт 20м3 70-120", 38000, 2025], ["Болторез", 1577, 2025], ["Краска и кисти для столбов (4 банки)", 5937, 2025], ["Ведра", 620, 2025], ["Гофра для кабеля (забор)", 680, 2025], ["Стартер на ямобур", 895, 2025], ["Сварочная маска", 1202, 2025], ["Гидроизоляция цоколя пенетрон", 11573, 2025], ["Работа бобкет 4 часа ровнял землю", 15000, 2025], ["Галька для засыпки габионов", 16500, 2025], ["Работа бобкэт 3 ч", 12000, 2025], ["Столбы 3 по 12 м", 15658, 2025], ["Базальт 70-120 за 20 м3 с доставкой", 38000, 2025], ["Труба 110мм для ливневки и тройник", 12057, 2025], ["Труба для дренажа", 3290, 2025], ["Колодец для дренажа", 2982, 2025], ["Утеплитель на крышу", 149814, 2026], ["Лестница на чердак и мелочи", 7852, 2026], ["Окна предоплата", 290000, 2026], ["Ворота в гараж с установкой", 293000, 2026], ["Свет в гараж", 8399, 2026], ["Подшив потолка в гараже", 3734, 2026], ["Мелочь по электрике в гараж", 659, 2026], ["Входная дверь с доставкой", 59060, 2026], ["Восстановитель раструба", 304, 2026], ["Арматура 1,8 т 12 арматуры и 100кг 8 арматуры (по 56000)", 117600, 2026], ["Трубы канализации 2 шт по 2 метра", 2000, 2026], ["Сетка на забор", 2931, 2026], ["Переходник на трубы в кессоне", 291, 2026], ["Роутер", 4308, 2026], ["Переходники на трубы канализации", 974, 2026], ["Гофра черная 50 м", 2172, 2026], ["Кнализация в спальню", 6251, 2026], ["Пленка в леруа и скотч", 2208, 2026], ["Арматура в спальни (78000 за тонну)", 40050, 2026], ["Вытяжка в цоколь, греющий кабель, колпачки СИЗ", 5500, 2026], ["Насадка для скрутки проводов", 159, 2026], ["Крючки для вязки", 256, 2026], ["Коробка для выключателей в гараж", 170, 2026], ["Выключатели в гараж Aqara", 4046, 2026]];
+const DEF_KW = {
+  materials: ["участок", "песок", "арматур", "пленк", "леруа", "доск", "проволок", "бетон", "блок", "цемент", "труб", "гофра", "бруск", "брус", "шуруп", "угол", "ведр", "пена", "пенополистирол", "пгс", "сетк", "металлочерепиц", "щебен", "геотекстиль", "кольц", "кабел", "переходник", "утеплит", "лестниц", "двер", "краск", "гальк", "базальт", "глин", "софит", "ливневк", "снегозадерж", "снегоудерж", "профиль", "пакля", "гайк", "шайб", "диск", "электрод", "дюбел", "шпильк", "саморез", "столб", "тачк", "лопат", "пистолет", "бочк", "перфоратор", "сварочник", "светильник", "пила", "вибропогружател", "болторез", "гидроизоляц", "пенетрон", "люк", "стартер", "ямобур", "маск", "насадк", "крючк", "коробк", "выключател", "роутер", "свет", "вытяжк", "теплоблок", "материал", "насос", "колодец", "скотч", "тройник", "кист"],
+  work: ["работ", "демонтаж", "монтаж", "кладк", "экскаватор", "бетононасос", "кму", "кран", "бурение", "выравнивание", "шлифовк", "установк", "подшив", "засыпк", "оплат", "ровнял", "бобкэт", "бобкет", "длинномер"]
+};
+const SPECIAL = ["гнутый профиль", "окна", "ворота", "галька", "бруски и доски"];
+const CATNAME = {materials:'Материалы', work:'Работа'};
+const fmt = n => new Intl.NumberFormat('ru-RU').format(Math.round(n)) + ' ₽';
+const short = v => v >= 1e6 ? (v/1e6).toLocaleString('ru-RU',{maximumFractionDigits:1})+' млн' : v >= 1e3 ? Math.round(v/1e3)+' тыс' : String(Math.round(v));
+const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+
+let kw = JSON.parse(localStorage.getItem('st_kw')||'null') || JSON.parse(JSON.stringify(DEF_KW));
+let exp = JSON.parse(localStorage.getItem('st_data')||'null') || BUILT_IN.map((r,i)=>({id:i+1,d:r[0],s:r[1],y:r[2],c:classify(r[0])}));
+let filter='all', editing=null;
+
+function save(){ localStorage.setItem('st_data', JSON.stringify(exp)); }
+function classify(desc){
+  const d = desc.toLowerCase();
+  for (const p of SPECIAL) if (d.includes(p)) return 'materials';
+  for (const k of kw.work) if (k && d.includes(k)) return 'work';
+  for (const k of kw.materials) if (k && d.includes(k)) return 'materials';
+  return 'materials';
+}
+const cssVar = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* ---------- theme ---------- */
+function applyTheme(t){
+  document.documentElement.dataset.theme = t;
+  document.getElementById('themeColor').content = t==='dark' ? '#12151d' : '#f4f6fb';
+  document.getElementById('themeBtn').textContent = t==='dark' ? '☀️' : '🌙';
+  localStorage.setItem('st_theme', t);
+  drawChart(); renderAll();
+}
+(function initTheme(){
+  let t = localStorage.getItem('st_theme');
+  if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  applyTheme(t);
+  document.getElementById('themeBtn').onclick = () =>
+    applyTheme(document.documentElement.dataset.theme==='dark' ? 'light' : 'dark');
+  const chips = document.getElementById('themeChips');
+  const sync = () => [...chips.children].forEach(c=>c.classList.toggle('on', c.dataset.t===document.documentElement.dataset.theme));
+  chips.onclick = e => { const c=e.target.closest('.chip'); if(c) applyTheme(c.dataset.t); sync(); };
+  sync();
+})();
+
+/* ---------- render ---------- */
+function totals(list){
+  const t = {all:0,materials:0,work:0,n:list.length};
+  list.forEach(e=>{t.all+=e.s; t[e.c]+=e.s;});
+  return t;
+}
+function renderStats(){
+  const t = totals(exp), maxY = Math.max(...exp.map(e=>e.y), new Date().getFullYear());
+  document.getElementById('stTotal').textContent = fmt(t.all);
+  document.getElementById('stYear').textContent = fmt(totals(exp.filter(e=>e.y===maxY)).all);
+  document.getElementById('stYearLabel').textContent = 'За '+maxY+' год';
+  document.getElementById('stCount').textContent = t.n;
+}
+function renderList(){
+  const box = document.getElementById('expList');
+  let list = exp.filter(e=>filter==='all'||e.c===filter).slice().sort((a,b)=> b.y-a.y || a.id-b.id);
+  if (!list.length){ box.innerHTML = '<div class="hint" style="padding:14px 4px">Пока пусто — добавьте первую трату.</div>'; return; }
+  let html='', cur=null;
+  list.forEach(e=>{
+    if (e.y!==cur){ cur=e.y; html+=`<div class="yearhead">${cur}</div>`; }
+    html += `<div class="exp" data-id="${e.id}">
+      <span class="dot ${e.c}"></span>
+      <span class="d"><div>${esc(e.d)}</div><small>${CATNAME[e.c]}</small></span>
+      <span class="s">${fmt(e.s)}</span>
+      <button class="x" data-del="${e.id}">✕</button>
+    </div>`;
+  });
+  box.innerHTML = html;
+  box.querySelectorAll('.exp').forEach(row=>row.addEventListener('click', ev=>{
+    if (ev.target.closest('[data-del]')) return;
+    openSheet(+row.dataset.id);
+  }));
+  box.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click', ev=>{
+    ev.stopPropagation();
+    exp = exp.filter(e=>e.id!==+b.dataset.del); save(); renderAll();
+  }));
+}
+function renderChartTable(){
+  const years=[...new Set(exp.map(e=>e.y))].sort();
+  let h='<table><tr><th>Год</th><th>Материалы</th><th>Работа</th><th>Итого</th></tr>';
+  years.forEach(y=>{const t=totals(exp.filter(e=>e.y===y));
+    h+=`<tr><td>${y}</td><td>${fmt(t.materials)}</td><td>${fmt(t.work)}</td><td><b>${fmt(t.all)}</b></td></tr>`;});
+  const T=totals(exp);
+  h+=`<tr><td><b>Итого</b></td><td><b>${fmt(T.materials)}</b></td><td><b>${fmt(T.work)}</b></td><td><b>${fmt(T.all)}</b></td></tr></table>`;
+  document.getElementById('chartTable').innerHTML=h;
+}
+function renderSummary(){
+  const T=totals(exp), box=document.getElementById('sumCats');
+  const rows=[['materials',T.materials],['work',T.work]];
+  box.innerHTML = rows.map(([c,v])=>{
+    const p = T.all? Math.round(v/T.all*100):0;
+    return `<div class="rowline"><span>${CATNAME[c]}</span><b>${fmt(v)} · ${p}%</b></div>
+      <div class="bar"><div style="width:${p}%;background:var(--${c==='materials'?'mat':'work'})"></div></div>`;
+  }).join('');
+  const years=[...new Set(exp.map(e=>e.y))].sort();
+  let h='<table><tr><th>Год</th><th>Материалы</th><th>Работа</th><th>Итого</th></tr>';
+  years.forEach(y=>{const t=totals(exp.filter(e=>e.y===y));
+    h+=`<tr><td>${y}</td><td>${fmt(t.materials)}</td><td>${fmt(t.work)}</td><td>${fmt(t.all)}</td></tr>`;});
+  document.getElementById('sumTable').innerHTML=h+'</table>';
+}
+function drawChart(){
+  const cv=document.getElementById('chart'); if(!cv||!cv.clientWidth) return;
+  const dpr=window.devicePixelRatio||1, w=cv.clientWidth, H=280;
+  cv.width=w*dpr; cv.height=H*dpr; cv.style.height=H+'px';
+  const ctx=cv.getContext('2d'); ctx.scale(dpr,dpr); ctx.clearRect(0,0,w,H);
+  const years=[...new Set(exp.map(e=>e.y))].sort();
+  if(!years.length) return;
+  const per=years.map(y=>{const t=totals(exp.filter(e=>e.y===y)); return {y,m:t.materials,w:t.work,t:t.all};});
+  const cum=[]; let acc=0; per.forEach(p=>{acc+=p.t; cum.push(acc);});
+  const maxV=Math.max(...per.map(p=>p.t),1);
+  const pad={l:52,r:12,t:14,b:30}, cw=w-pad.l-pad.r, ch=H-pad.t-pad.b;
+  const cs=getComputedStyle(document.documentElement);
+  const cMat=cs.getPropertyValue('--mat').trim(), cWork=cs.getPropertyValue('--work').trim(),
+        cAcc=cs.getPropertyValue('--accent').trim(), cMut=cs.getPropertyValue('--muted').trim(),
+        cBrd=cs.getPropertyValue('--border').trim(), cTxt=cs.getPropertyValue('--text').trim();
+  ctx.font='10px sans-serif'; ctx.textAlign='right'; ctx.textBaseline='middle';
+  for(let i=0;i<=4;i++){
+    const v=maxV*i/4, y=pad.t+ch-ch*i/4;
+    ctx.strokeStyle=cBrd; ctx.lineWidth=1; ctx.beginPath(); ctx.moveTo(pad.l,y); ctx.lineTo(w-pad.r,y); ctx.stroke();
+    ctx.fillStyle=cMut; ctx.fillText(short(v), pad.l-6, y);
+  }
+  const gw=cw/years.length, bw=Math.min(26, gw*0.28);
+  per.forEach((p,i)=>{
+    const cx=pad.l+gw*i+gw/2;
+    const hm=ch*p.m/maxV, hw=ch*p.w/maxV;
+    ctx.fillStyle=cMat; ctx.fillRect(cx-bw-2, pad.t+ch-hm, bw, hm);
+    ctx.fillStyle=cWork; ctx.fillRect(cx+2, pad.t+ch-hw, bw, hw);
+    ctx.fillStyle=cMut; ctx.textAlign='center'; ctx.fillText(p.y, cx, H-10);
+  });
+  ctx.strokeStyle=cAcc; ctx.setLineDash([5,4]); ctx.lineWidth=2; ctx.beginPath();
+  cum.forEach((v,i)=>{const x=pad.l+gw*i+gw/2, y=pad.t+ch-ch*v/maxV; i?ctx.lineTo(x,y):ctx.moveTo(x,y);});
+  ctx.stroke(); ctx.setLineDash([]);
+  cum.forEach((v,i)=>{const x=pad.l+gw*i+gw/2, y=pad.t+ch-ch*v/maxV;
+    ctx.fillStyle=cAcc; ctx.beginPath(); ctx.arc(x,y,3.5,0,7); ctx.fill();});
+}
+function renderAll(){ renderStats(); renderList(); renderChartTable(); renderSummary(); drawChart(); }
+
+/* ---------- tabs ---------- */
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  ['tab-list','tab-chart','tab-summary','tab-settings'].forEach(id=>
+    document.getElementById(id).classList.toggle('hidden', id!==b.dataset.tab));
+  if(b.dataset.tab==='tab-chart') requestAnimationFrame(drawChart);
+}));
+document.querySelectorAll('.filters .chip[data-f]').forEach(c=>c.addEventListener('click',()=>{
+  filter=c.dataset.f;
+  document.querySelectorAll('.filters .chip[data-f]').forEach(x=>x.classList.toggle('on',x===c));
+  renderList();
+}));
+
+/* ---------- add / edit sheet ---------- */
+const overlay=document.getElementById('overlay'), sheet=document.getElementById('sheet');
+function fillYears(sel){
+  const ys=[...new Set(exp.map(e=>e.y).concat([new Date().getFullYear()]))].sort();
+  document.getElementById('fYear').innerHTML = ys.map(y=>`<option ${y===sel?'selected':''}>${y}</option>`).join('');
+}
+function openSheet(id){
+  editing = id || null;
+  const e = id ? exp.find(x=>x.id===id) : null;
+  document.getElementById('sheetTitle').textContent = e?'Редактировать трату':'Новая трата';
+  document.getElementById('fDesc').value = e?e.d:'';
+  document.getElementById('fSum').value = e?e.s:'';
+  fillYears(e?e.y:new Date().getFullYear());
+  document.getElementById('fCat').value = e?e.c:'materials';
+  document.getElementById('delBtn').classList.toggle('hidden', !e);
+  updateCatHint();
+  overlay.classList.add('show'); sheet.classList.add('show');
+  setTimeout(()=>document.getElementById('fDesc').focus(), 250);
+}
+function closeSheet(){ overlay.classList.remove('show'); sheet.classList.remove('show'); editing=null; }
+function updateCatHint(){
+  const d=document.getElementById('fDesc').value, c=classify(d);
+  document.getElementById('catHint').textContent = d ? 'По словам «'+d+'» категория: '+CATNAME[c] : '';
+}
+document.getElementById('fDesc').addEventListener('input', updateCatHint);
+document.getElementById('addBtn').onclick = ()=>openSheet(null);
+overlay.onclick = closeSheet;
+document.getElementById('saveBtn').onclick = ()=>{
+  const d=document.getElementById('fDesc').value.trim();
+  const s=Math.round(parseFloat(String(document.getElementById('fSum').value).replace(',','.'))||0);
+  if(!d||!s) { document.getElementById('fDesc').style.borderColor = d?'var(--border)':'#e5484d'; return; }
+  const c=document.getElementById('fCat').value, y=+document.getElementById('fYear').value;
+  if(editing){ const e=exp.find(x=>x.id===editing); e.d=d; e.s=s; e.c=c; e.y=y; }
+  else exp.push({id:Date.now(), d, s, y, c});
+  save(); closeSheet(); renderAll();
+};
+document.getElementById('delBtn').onclick = ()=>{
+  exp = exp.filter(e=>e.id!==editing); save(); closeSheet(); renderAll();
+};
+
+/* ---------- settings: keywords ---------- */
+function kwRender(){
+  document.getElementById('kwMat').value = kw.materials.join(', ');
+  document.getElementById('kwWork').value = kw.work.join(', ');
+}
+document.getElementById('kwSave').onclick = ()=>{
+  const parse = v => v.split(',').map(s=>s.trim().toLowerCase()).filter(Boolean);
+  kw = {materials:parse(document.getElementById('kwMat').value), work:parse(document.getElementById('kwWork').value)};
+  localStorage.setItem('st_kw', JSON.stringify(kw));
+  exp.forEach(e=>e.c=classify(e.d));
+  save(); renderAll();
+  document.getElementById('kwSave').textContent='Сохранено ✓';
+  setTimeout(()=>document.getElementById('kwSave').textContent='Сохранить и пересчитать',1500);
+};
+document.getElementById('kwReset').onclick = ()=>{
+  kw = JSON.parse(JSON.stringify(DEF_KW));
+  localStorage.removeItem('st_kw');
+  exp.forEach(e=>e.c=classify(e.d));
+  save(); kwRender(); renderAll();
+};
+
+/* ---------- export excel ---------- */
+document.getElementById('exportBtn').onclick = ()=>{
+  const list=exp.slice().sort((a,b)=> a.y-b.y || a.id-b.id);
+  const T=totals(exp);
+  const dstr=new Date().toISOString().slice(0,10);
+  if(window.XLSX){
+    const aoa=[['Описание','Категория','Год','Сумма, ₽']];
+    list.forEach(e=>aoa.push([e.d, CATNAME[e.c], e.y, e.s]));
+    aoa.push(['ИТОГО','', '', T.all]);
+    aoa.push([]);
+    aoa.push(['Категория','Сумма, ₽','Доля']);
+    aoa.push(['Материалы', T.materials, T.all? T.materials/T.all : 0]);
+    aoa.push(['Работа', T.work, T.all? T.work/T.all : 0]);
+    aoa.push(['Всего', T.all, 1]);
+    const ws1=XLSX.utils.aoa_to_sheet(aoa);
+    ws1['!cols']=[{wch:44},{wch:12},{wch:7},{wch:14}];
+    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws1, 'Расходы');
+    XLSX.writeFile(wb, 'расходы_строительство_'+dstr+'.xlsx');
+  } else {
+    let csv='\ufeffОписание;Категория;Год;Сумма\n';
+    list.forEach(e=>csv+=[e.d,CATNAME[e.c],e.y,e.s].join(';')+'\n');
+    csv+='ИТОГО;;;'+T.all+'\n';
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+    a.download='расходы_строительство_'+dstr+'.csv'; a.click();
+  }
+};
+
+/* ---------- import excel ---------- */
+document.getElementById('importBtn').onclick = ()=>document.getElementById('fileInput').click();
+document.getElementById('fileInput').addEventListener('change', ev=>{
+  const f=ev.target.files[0]; if(!f) return;
+  const rd=new FileReader();
+  rd.onload = e=>{
+    try{
+      const wb=XLSX.read(new Uint8Array(e.target.result), {type:'array'});
+      const sh=wb.Sheets[wb.SheetNames[0]];
+      const aoa=XLSX.utils.sheet_to_json(sh, {header:1, raw:true});
+      let hRow=-1, cD=-1, cS=-1, cY=-1;
+      for(let r=0;r<Math.min(8,aoa.length);r++){
+        const row=(aoa[r]||[]).map(c=>String(c==null?'':c).toLowerCase());
+        const iD=row.findIndex(c=>c.includes('описан')||c.includes('траты'));
+        const iS=row.findIndex(c=>c.includes('сумм'));
+        const iY=row.findIndex(c=>c==='год'||c.includes('год '));
+        if(iD>=0&&iS>=0){hRow=r;cD=iD;cS=iS;cY=iY;break;}
+      }
+      if(hRow<0) throw 0;
+      const parsed=[];
+      for(let r=hRow+1;r<aoa.length;r++){
+        const row=aoa[r]||[];
+        const d=String(row[cD]==null?'':row[cD]).trim();
+        let s=row[cS];
+        if(typeof s==='string') s=parseFloat(s.replace(/[^\d,.-]/g,'').replace(',','.'));
+        if(!d||!isFinite(s)||s<=0) continue;
+        if(/итог|сумм|всего|общ/i.test(d)) continue;
+        let y=row[cY];
+        y=(typeof y==='number')?y:parseInt(String(y||'').replace(/\D/g,''));
+        if(!y||y<2000||y>2100) y=new Date().getFullYear();
+        parsed.push({d, s:Math.round(s), y, c:classify(d)});
+      }
+      if(!parsed.length) throw 0;
+      exp=parsed.map((p,i)=>({id:i+1, ...p}));
+      save(); renderAll(); kwRender();
+      alert('Загружено трат: '+exp.length+' на сумму '+fmt(totals(exp).all));
+    }catch(_){
+      alert('Не удалось разобрать файл. Нужен Excel с колонками «Описание», «Сумма», «Год».');
+    }
+    ev.target.value='';
+  };
+  rd.readAsArrayBuffer(f);
+});
+
+/* ---------- service worker ---------- */
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+
+kwRender();
+renderAll();
+addEventListener('resize', drawChart);
+</script>
+</body>
+</html>
